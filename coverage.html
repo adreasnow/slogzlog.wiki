@@ -1,0 +1,217 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>slogzlog: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/adreasnow/slogzlog/handler.go (89.7%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">// Package slogzlog is a slog.Handler that passes slog log requests to a zerolog.Logger
+// object that's stored in a context
+package slogzlog
+
+import (
+        "context"
+        "fmt"
+        "log/slog"
+        "slices"
+
+        "github.com/rs/zerolog"
+)
+
+// Handler is the bridge between slog and zerolog
+type Handler struct {
+        slog.Handler
+        logger *zerolog.Logger
+}
+
+// New creates a new slog handler, storing the stored context in the handler struct.
+// This context should contain a zerolog.Logger that will be used by the handler
+func New(logger *zerolog.Logger) Handler <span class="cov8" title="1">{
+        return Handler{logger: logger}
+}</span>
+
+// Enabled checks to see if the zerolog global log level is allowed based on the incoming slog.Level
+func (s Handler) Enabled(_ context.Context, level slog.Level) bool <span class="cov8" title="1">{
+        var allowable []slog.Level
+        switch zerolog.GlobalLevel() </span>{
+        case zerolog.TraceLevel:<span class="cov8" title="1">
+                allowable = []slog.Level{slog.LevelError, slog.LevelWarn, slog.LevelInfo, slog.LevelDebug}</span>
+        case zerolog.DebugLevel:<span class="cov8" title="1">
+                allowable = []slog.Level{slog.LevelError, slog.LevelWarn, slog.LevelInfo, slog.LevelDebug}</span>
+        case zerolog.InfoLevel:<span class="cov8" title="1">
+                allowable = []slog.Level{slog.LevelError, slog.LevelWarn, slog.LevelInfo}</span>
+        case zerolog.WarnLevel:<span class="cov8" title="1">
+                allowable = []slog.Level{slog.LevelError, slog.LevelWarn}</span>
+        case zerolog.ErrorLevel:<span class="cov8" title="1">
+                allowable = []slog.Level{slog.LevelError}</span>
+        default:<span class="cov8" title="1">
+                allowable = []slog.Level{}</span>
+        }
+
+        <span class="cov8" title="1">return slices.Contains(allowable, level)</span>
+}
+
+// Handle handles the the slog.Record into a zerolog.Event and sends it using the logger
+// that's stored in the context that was set when the handler was initialised
+func (s Handler) Handle(ctx context.Context, r slog.Record) error <span class="cov8" title="1">{
+        event := s.logger.
+                WithLevel(slogToZlogLevel(r.Level)).
+                Ctx(ctx)
+
+        r.Attrs(func(attr slog.Attr) bool </span><span class="cov8" title="1">{
+                slogToZlogAttr(event, attr)
+                return true
+        }</span>)
+
+        <span class="cov8" title="1">event.Msg(r.Message)
+
+        return nil</span>
+}
+
+// Converts the slog.Level to the corresponding zerolog.Level
+func slogToZlogLevel(l slog.Level) zerolog.Level <span class="cov8" title="1">{
+        switch l </span>{
+        case slog.LevelDebug:<span class="cov8" title="1">
+                return zerolog.DebugLevel</span>
+        case slog.LevelInfo:<span class="cov8" title="1">
+                return zerolog.InfoLevel</span>
+        case slog.LevelWarn:<span class="cov8" title="1">
+                return zerolog.WarnLevel</span>
+        case slog.LevelError:<span class="cov8" title="1">
+                return zerolog.ErrorLevel</span>
+        }
+        <span class="cov0" title="0">return zerolog.NoLevel</span>
+}
+
+// Converts any slog.Attrs in the slog.Record into the appropriate zerolog type and
+// attaches it to the *zerolog.Event. Works recursively for slog.Group, and will extract
+// errors stored in a slog.Any() and set them as event.Err(err).
+func slogToZlogAttr(event *zerolog.Event, attr slog.Attr) <span class="cov8" title="1">{
+        if k, ok := attr.Value.Any().(error); ok </span><span class="cov8" title="1">{
+                event.Err(k)
+                return
+        }</span>
+
+        <span class="cov8" title="1">switch attr.Value.Kind() </span>{
+        case slog.KindString:<span class="cov8" title="1">
+                event.Str(attr.Key, attr.Value.String())</span>
+        case slog.KindBool:<span class="cov8" title="1">
+                event.Bool(attr.Key, attr.Value.Bool())</span>
+        case slog.KindDuration:<span class="cov8" title="1">
+                event.Dur(attr.Key, attr.Value.Duration())</span>
+        case slog.KindFloat64:<span class="cov8" title="1">
+                event.Float64(attr.Key, attr.Value.Float64())</span>
+        case slog.KindInt64:<span class="cov0" title="0">
+                event.Int64(attr.Key, attr.Value.Int64())</span>
+        case slog.KindTime:<span class="cov8" title="1">
+                event.Time(attr.Key, attr.Value.Time())</span>
+        case slog.KindUint64:<span class="cov8" title="1">
+                event.Uint64(attr.Key, attr.Value.Uint64())</span>
+        case slog.KindGroup:<span class="cov8" title="1">
+                dict := zerolog.Dict()
+                for _, subAttr := range attr.Value.Group() </span><span class="cov8" title="1">{
+                        slogToZlogAttr(dict, subAttr)
+                }</span>
+                <span class="cov8" title="1">event.Dict(attr.Key, dict)</span>
+        case slog.KindAny:<span class="cov0" title="0">
+                fallthrough</span>
+        default:<span class="cov0" title="0">
+                event.Str(attr.Key, fmt.Sprintf("%v", attr.Value.Any()))</span>
+        }
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
